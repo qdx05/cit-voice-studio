@@ -128,9 +128,21 @@ export const TtsStudio: React.FC = () => {
   // Cài đặt và giao diện sáng/tối
   const [settings, setSettings] = useState<AppSettings>(() => {
     const saved = localStorage.getItem("cit_voice_settings");
-    return saved
-      ? { ...DEFAULT_SETTINGS, ...JSON.parse(saved) }
-      : DEFAULT_SETTINGS;
+    const stored = saved ? JSON.parse(saved) : {};
+    // Khi mở Studio qua domain (VPS/reverse proxy), backend luôn là cùng origin.
+    // Không dùng apiUrl cũ trong localStorage (ví dụ localhost hoặc IP nội bộ),
+    // vì trình duyệt sẽ coi đó là ứng dụng bên ngoài và yêu cầu API key.
+    const hostedInBrowser =
+      typeof window !== "undefined" &&
+      (window.location.protocol === "http:" ||
+        window.location.protocol === "https:");
+    return {
+      ...DEFAULT_SETTINGS,
+      ...stored,
+      apiUrl: hostedInBrowser
+        ? window.location.origin
+        : stored.apiUrl || DEFAULT_SETTINGS.apiUrl,
+    };
   });
 
   const [isDark, setIsDark] = useState<boolean>(() => {
