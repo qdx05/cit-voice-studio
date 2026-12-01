@@ -277,6 +277,18 @@ def require_this_machine(request: Request) -> None:
             raise HTTPException(status_code=403, detail="Chỉ đổi được từ ứng dụng trên máy này.")
 
 
+def require_local_machine(request: Request) -> None:
+    """Chỉ cho phép thao tác mở thư mục trên máy chủ cục bộ, không qua Admin web."""
+    host = (request.headers.get("host") or "").rsplit(":", 1)[0].strip("[]").lower()
+    if host not in _LOCAL_HOSTNAMES:
+        raise HTTPException(status_code=403, detail="Thao tác này chỉ dùng được trên máy đang chạy ứng dụng.")
+    origin = request.headers.get("origin")
+    if origin and origin != "null":
+        parts = urlsplit(origin)
+        if parts.scheme not in ("http", "https") or (parts.hostname or "").lower() not in _LOCAL_HOSTNAMES:
+            raise HTTPException(status_code=403, detail="Thao tác này chỉ dùng được trên máy đang chạy ứng dụng.")
+
+
 def _status(request: Request) -> dict:
     state = current()
     return {
