@@ -125,6 +125,18 @@ def test_same_origin_referer_fallback_when_fetch_metadata_is_missing(cfg):
     assert c.get("/api/history", headers=headers).status_code == 200
 
 
+def test_fetch_metadata_none_uses_same_origin_referer_fallback(cfg):
+    _enable()
+    c = _client(LAN)
+    headers = {
+        "Host": "studio.example.com",
+        "Referer": "http://studio.example.com/",
+        "Sec-Fetch-Site": "none",
+    }
+    assert c.get("/health", headers=headers).status_code == 200
+    assert c.get("/api/history", headers=headers).status_code == 200
+
+
 def test_cross_site_fetch_metadata_cannot_use_referer_fallback(cfg):
     _enable()
     c = _client(LAN)
