@@ -1786,24 +1786,34 @@ async def voice_preview(voice_id: str, language: Optional[str] = None):
         return FileResponse(path, media_type="audio/wav", headers={"Cache-Control": "no-store"})
 
     sr = current_model_info.get("sample_rate", SAMPLE_RATE)
-    try:
+
+    def build_preview() -> bytes:
+        # Suy luận TTS là CPU-bound và có thể mất vài giây. Không chạy trực tiếp
+        # trong async event loop, nếu không health/API khác cũng bị treo trong lúc
+        # tạo mẫu giọng.
         wav = _synthesize(
             text, sr, lambda seg: vieneu.infer(seg, voice=voice_id, **lang_kw), use_dict=False
         )
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Lỗi đọc mẫu giọng: {e}")
-    if len(wav) == 0:
-        raise HTTPException(status_code=500, detail="Không tạo được âm thanh mẫu")
+        if len(wav) == 0:
+            raise ValueError("Không tạo được âm thanh mẫu")
+        data = _wav_bytes(wav, sr)
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            tmp = path.with_suffix(".tmp")
+            tmp.write_bytes(data)
+            tmp.replace(path)
+        except OSError as e:
+            # Không ghi được cache thì vẫn phát được, chỉ là lần sau phải đọc lại.
+            print(f"[Nghe thử] Không lưu được cache mẫu giọng: {e}")
+        return data
 
-    data = _wav_bytes(wav, sr)
     try:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = path.with_suffix(".tmp")
-        tmp.write_bytes(data)
-        tmp.replace(path)
-    except OSError as e:
-        # Không ghi được cache thì vẫn phát được, chỉ là lần sau phải đọc lại.
-        print(f"[Nghe thử] Không lưu được cache mẫu giọng: {e}")
+        from starlette.concurrency import run_in_threadpool
+        data = await run_in_threadpool(build_preview)
+    except ValueError as e:
+        raise HTTPException(status_code=500, detail=str(e)) from e
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Lỗi đọc mẫu giọng: {e}") from e
     return Response(content=data, media_type="audio/wav", headers={"Cache-Control": "no-store"})
 
 
