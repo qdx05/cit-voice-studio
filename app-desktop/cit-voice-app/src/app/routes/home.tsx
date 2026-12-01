@@ -85,7 +85,7 @@ function AdminGate() {
           setError(
             cause instanceof Error
               ? cause.message
-              : "Không kết nối được máy chủ.",
+              : "Không kết nối được máy chủ"
           );
           setState("login");
         }
@@ -148,9 +148,11 @@ function AdminGate() {
               color: "var(--muted-foreground)",
             }}
           >
-            Quản trị viên chưa cấu hình thông tin đăng nhập. Hãy thêm các biến môi trường
+            Quản trị viên chưa cấu hình thông tin đăng nhập. Hãy thêm các biến
+            môi trường
             <code> CIT_ADMIN_USERNAME</code>, <code>CIT_ADMIN_PASSWORD</code> và
-            <code> CIT_AUTH_SECRET</code> (ít nhất 32 ký tự) trong Coolify rồi khởi động lại ứng dụng.
+            <code> CIT_AUTH_SECRET</code> (ít nhất 32 ký tự) trong Coolify rồi
+            khởi động lại ứng dụng.
           </p>
         </section>
       </main>
@@ -239,9 +241,9 @@ function AdminGate() {
           </p>
         ) : null}
         <button
-          type="submit"
           disabled={busy}
           style={{ ...buttonStyle, opacity: busy ? 0.65 : 1 }}
+          type="submit"
         >
           {busy ? "Đang đăng nhập…" : "Đăng nhập"}
         </button>
