@@ -35,7 +35,7 @@ def _load() -> None:
         raw = json.loads(_session_file().read_text(encoding="utf-8"))
         now = int(time.time())
         _sessions = {k: int(v) for k, v in raw.items() if isinstance(k, str) and int(v) > now}
-    except (OSError, ValueError, TypeError):
+    except (OSError, ValueError, TypeError, AttributeError):
         _sessions = {}
 
 
@@ -48,7 +48,8 @@ def _save() -> None:
 
 
 def _token_hash(token: str) -> str:
-    return hmac.new(os.environ["CIT_AUTH_SECRET"].encode(), token.encode(), hashlib.sha256).hexdigest()
+    key = "\\0".join((os.environ["CIT_AUTH_SECRET"], os.environ["CIT_ADMIN_USERNAME"], os.environ["CIT_ADMIN_PASSWORD"])).encode()
+    return hmac.new(key, token.encode(), hashlib.sha256).hexdigest()
 
 
 def is_authenticated(scope) -> bool:
@@ -141,7 +142,7 @@ def logout(request: Request, response: Response):
             k, v = item.strip().split("=", 1)
             if k == COOKIE_NAME:
                 token = v
-    if token:
+    if token and _configured():
         with _lock:
             if not _sessions:
                 _load()
