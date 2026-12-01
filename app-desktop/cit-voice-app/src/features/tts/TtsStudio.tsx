@@ -133,6 +133,7 @@ export const TtsStudio: React.FC = () => {
     // Không dùng apiUrl cũ trong localStorage (ví dụ localhost hoặc IP nội bộ),
     // vì trình duyệt sẽ coi đó là ứng dụng bên ngoài và yêu cầu API key.
     const hostedInBrowser =
+      !import.meta.env.DEV &&
       typeof window !== "undefined" &&
       (window.location.protocol === "http:" ||
         window.location.protocol === "https:");
