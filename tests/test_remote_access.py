@@ -92,6 +92,22 @@ def test_remote_needs_key(cfg):
     assert c.post("/api/tts/generate", headers={"X-API-Key": key}).status_code == 200
 
 
+def test_same_origin_browser_can_use_studio_without_admin_or_api_key(cfg):
+    _enable()
+    c = _client(LAN)
+    headers = {"Origin": "http://127.0.0.1:8001"}
+    assert c.get("/health", headers=headers).status_code == 200
+    assert c.post("/api/tts/generate", headers=headers).status_code == 200
+
+
+def test_management_endpoints_require_admin_not_api_key(cfg):
+    key = _enable()["api_key"]
+    c = _client(LAN)
+    headers = {"X-API-Key": key}
+    assert c.get("/api/remote-access", headers=headers).status_code == 401
+    assert c.post("/api/models/load", headers=headers).status_code == 401
+
+
 def test_remote_cannot_reach_internal_api_even_with_key(cfg):
     key = _enable()["api_key"]
     c = _client(LAN)
