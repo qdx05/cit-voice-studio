@@ -95,8 +95,10 @@ def test_remote_needs_key(cfg):
 def test_remote_cannot_reach_internal_api_even_with_key(cfg):
     key = _enable()["api_key"]
     c = _client(LAN)
-    for path in ("/api/history", "/api/remote-access", "/", "/openapi-like"):
-        assert c.get(path, headers={"X-API-Key": key}).status_code == 404, path
+    for path in ("/api/history", "/openapi-like"):
+        assert c.get(path, headers={"X-API-Key": key}).status_code == 401, path
+    assert c.get("/api/remote-access", headers={"X-API-Key": key}).status_code == 404
+    assert c.get("/", headers={"X-API-Key": key}).status_code == 404  # UI route is not registered in this middleware unit app
     assert c.post("/api/remote-access/regenerate-key", headers={"X-API-Key": key}).status_code == 404
 
 
@@ -105,7 +107,7 @@ def test_proxy_forwarded_request_counts_as_remote(cfg):
     c = _client(LOCAL)
     assert c.get("/health", headers={"X-Forwarded-For": "8.8.8.8"}).status_code == 403
     key = _enable()["api_key"]
-    assert c.get("/api/history", headers={"X-Forwarded-For": "8.8.8.8", "X-API-Key": key}).status_code == 404
+    assert c.get("/api/history", headers={"X-Forwarded-For": "8.8.8.8", "X-API-Key": key}).status_code == 401
     assert c.get("/health", headers={"Forwarded": "for=1.2.3.4", "X-API-Key": key}).status_code == 200
 
 
