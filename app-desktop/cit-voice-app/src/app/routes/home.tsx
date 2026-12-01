@@ -161,7 +161,6 @@ function AdminGate() {
       <>
         <TtsStudio />
         <button
-          type="button"
           onClick={logout}
           style={{
             position: "fixed",
@@ -175,6 +174,7 @@ function AdminGate() {
             color: "var(--foreground)",
             cursor: "pointer",
           }}
+          type="button"
         >
           Đăng xuất Admin
         </button>
@@ -213,21 +213,21 @@ function AdminGate() {
           Tên đăng nhập
           <input
             autoComplete="username"
-            required
-            value={username}
             onChange={(event) => setUsername(event.target.value)}
+            required
             style={inputStyle}
+            value={username}
           />
         </label>
         <label style={{ fontSize: "14px", fontWeight: 600 }}>
           Mật khẩu
           <input
-            type="password"
             autoComplete="current-password"
-            required
-            value={password}
             onChange={(event) => setPassword(event.target.value)}
+            required
             style={inputStyle}
+            type="password"
+            value={password}
           />
         </label>
         {error ? (
