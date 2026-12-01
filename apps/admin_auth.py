@@ -48,7 +48,7 @@ def _save() -> None:
 
 
 def _token_hash(token: str) -> str:
-    return hashlib.sha256(token.encode()).hexdigest()
+    return hmac.new(os.environ["CIT_AUTH_SECRET"].encode(), token.encode(), hashlib.sha256).hexdigest()
 
 
 def is_authenticated(scope) -> bool:
