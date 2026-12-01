@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
-    "check": "ultracite check",
+    "check": "ultracite check --max-diagnostics=100",
     "fix": "ultracite fix",
     "prepare": "husky",
     "test": "node --test tests/model-operation-status.test.mjs tests/playback.test.mjs tests/ref-audio.test.mjs tests/startup.test.cjs",
