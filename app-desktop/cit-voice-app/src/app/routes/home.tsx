@@ -47,7 +47,9 @@ const buttonStyle = {
 } as const;
 
 function AdminGate() {
-  const isLocal = window.location.protocol === "file:" || ["localhost", "127.0.0.1", "::1"].includes(window.location.hostname);
+  const isLocal =
+    window.location.protocol === "file:" ||
+    ["localhost", "127.0.0.1", "::1"].includes(window.location.hostname);
   const [state, setState] = useState<AuthState>(isLocal ? "local" : "checking");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -80,7 +82,11 @@ function AdminGate() {
         }
       } catch (cause) {
         if (active) {
-          setError(cause instanceof Error ? cause.message : "Không kết nối được máy chủ.");
+          setError(
+            cause instanceof Error
+              ? cause.message
+              : "Không kết nối được máy chủ.",
+          );
           setState("login");
         }
       }
@@ -132,8 +138,16 @@ function AdminGate() {
     return (
       <main style={pageStyle}>
         <section style={panelStyle}>
-          <h1 style={{ fontSize: "24px", fontWeight: 700 }}>CIT Voice Studio</h1>
-          <p style={{ fontSize: "14px", lineHeight: 1.7, color: "var(--muted-foreground)" }}>
+          <h1 style={{ fontSize: "24px", fontWeight: 700 }}>
+            CIT Voice Studio
+          </h1>
+          <p
+            style={{
+              fontSize: "14px",
+              lineHeight: 1.7,
+              color: "var(--muted-foreground)",
+            }}
+          >
             Quản trị viên chưa cấu hình thông tin đăng nhập. Hãy thêm các biến môi trường
             <code> CIT_ADMIN_USERNAME</code>, <code>CIT_ADMIN_PASSWORD</code> và
             <code> CIT_AUTH_SECRET</code> (ít nhất 32 ký tự) trong Coolify rồi khởi động lại ứng dụng.
@@ -172,11 +186,26 @@ function AdminGate() {
     <main style={pageStyle}>
       <form onSubmit={submit} style={panelStyle}>
         <div>
-          <div style={{ marginBottom: "14px", fontSize: "13px", fontWeight: 800, color: "var(--primary)" }}>
+          <div
+            style={{
+              marginBottom: "14px",
+              fontSize: "13px",
+              fontWeight: 800,
+              color: "var(--primary)",
+            }}
+          >
             CIT VOICE STUDIO
           </div>
-          <h1 style={{ fontSize: "24px", fontWeight: 700 }}>Đăng nhập quản trị</h1>
-          <p style={{ marginTop: "8px", fontSize: "14px", color: "var(--muted-foreground)" }}>
+          <h1 style={{ fontSize: "24px", fontWeight: 700 }}>
+            Đăng nhập quản trị
+          </h1>
+          <p
+            style={{
+              marginTop: "8px",
+              fontSize: "14px",
+              color: "var(--muted-foreground)",
+            }}
+          >
             Chỉ dành cho Admin
           </p>
         </div>
@@ -201,8 +230,19 @@ function AdminGate() {
             style={inputStyle}
           />
         </label>
-        {error ? <p role="alert" style={{ color: "var(--destructive)", fontSize: "13px" }}>{error}</p> : null}
-        <button type="submit" disabled={busy} style={{ ...buttonStyle, opacity: busy ? 0.65 : 1 }}>
+        {error ? (
+          <p
+            role="alert"
+            style={{ color: "var(--destructive)", fontSize: "13px" }}
+          >
+            {error}
+          </p>
+        ) : null}
+        <button
+          type="submit"
+          disabled={busy}
+          style={{ ...buttonStyle, opacity: busy ? 0.65 : 1 }}
+        >
           {busy ? "Đang đăng nhập…" : "Đăng nhập"}
         </button>
       </form>
