@@ -244,8 +244,18 @@ class RemoteAccessMiddleware:
             headers = {name.decode("latin-1").lower(): value.decode("latin-1") for name, value in scope.get("headers", [])}
             origin = headers.get("origin", "")
             host = headers.get("host", "").lower()
+            # Reverse proxy (Traefik / nginx / Cloudflare Tunnel) có thể chuyển
+            # Host nội bộ tới backend và giữ hostname public trong X-Forwarded-Host.
+            # So sánh cả hai để request cùng origin của giao diện Studio không bị
+            # nhầm thành ứng dụng bên ngoài và yêu cầu API key.
+            forwarded_host = headers.get("x-forwarded-host", "").split(",", 1)[0].strip().lower()
+            origin_host = urlsplit(origin).netloc.lower() if origin else ""
             same_origin = (
-                (bool(origin) and urlsplit(origin).netloc.lower() == host and urlsplit(origin).scheme in ("http", "https"))
+                (
+                    bool(origin_host)
+                    and origin_host in {host, forwarded_host}
+                    and urlsplit(origin).scheme in ("http", "https")
+                )
                 or headers.get("sec-fetch-site") == "same-origin"
             )
             if not (api_key_ok or is_authenticated(scope) or same_origin):
