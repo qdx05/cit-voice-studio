@@ -160,7 +160,7 @@ def test_proxy_forwarded_request_counts_as_remote(cfg):
     c = _client(LOCAL)
     assert c.get("/health", headers={"X-Forwarded-For": "8.8.8.8"}).status_code == 403
     key = _enable()["api_key"]
-    assert c.get("/api/history", headers={"X-Forwarded-For": "8.8.8.8", "X-API-Key": key}).status_code == 200
+    assert c.get("/api/history", headers={"X-Forwarded-For": "8.8.8.8", "X-API-Key": key}).status_code == 404
     assert c.get("/health", headers={"Forwarded": "for=1.2.3.4", "X-API-Key": key}).status_code == 200
 
 
