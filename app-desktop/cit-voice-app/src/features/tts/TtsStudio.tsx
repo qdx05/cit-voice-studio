@@ -167,7 +167,9 @@ export const TtsStudio: React.FC = () => {
         credentials: "same-origin",
         cache: "no-store",
       });
-      if (!response.ok) throw new Error("Không kiểm tra được phiên Admin.");
+      if (!response.ok) {
+        throw new Error("Không kiểm tra được phiên Admin.");
+      }
       const status = await response.json();
       if (status.authenticated) {
         setIsAdminAuthenticated(true);
@@ -197,7 +199,9 @@ export const TtsStudio: React.FC = () => {
         body: JSON.stringify({ username: adminUsername, password: adminPassword }),
       });
       const body = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(body.detail || "Đăng nhập thất bại.");
+      if (!response.ok) {
+        throw new Error(body.detail || "Đăng nhập thất bại.");
+      }
       setAdminPassword("");
       setIsAdminAuthenticated(true);
       setIsAdminLoginOpen(false);
@@ -1262,22 +1266,74 @@ export const TtsStudio: React.FC = () => {
         <SavedFileToast />
 
         {isAdminLoginOpen && (
-          <div className="fixed inset-0 z-[90] grid place-items-center bg-black/60 p-4" role="presentation">
-            <form onSubmit={submitAdminLogin} className="w-full max-w-sm space-y-4 rounded-2xl border border-border bg-card p-6 text-card-foreground shadow-2xl">
+          <div
+            role="presentation"
+            style={{
+              position: "fixed",
+              inset: 0,
+              zIndex: 90,
+              display: "grid",
+              placeItems: "center",
+              padding: 16,
+              background: "rgb(0 0 0 / 60%)",
+            }}
+          >
+            <form
+              onSubmit={submitAdminLogin}
+              style={{
+                display: "grid",
+                gap: 16,
+                width: "100%",
+                maxWidth: 400,
+                padding: 24,
+                border: "1px solid var(--border)",
+                borderRadius: 16,
+                background: "var(--card)",
+                color: "var(--card-foreground)",
+                boxShadow: "0 20px 50px rgb(0 0 0 / 25%)",
+              }}
+            >
               <div>
-                <h2 className="text-xl font-bold">Đăng nhập Admin</h2>
-                <p className="mt-1 text-sm text-muted-foreground">Khu vực quản trị CIT Voice Studio</p>
+                <h2 style={{ fontSize: 22, fontWeight: 700 }}>Đăng nhập Admin</h2>
+                <p style={{ marginTop: 4, color: "var(--muted-foreground)", fontSize: 14 }}>Khu vực quản trị CIT Voice Studio</p>
               </div>
-              <label className="block text-sm font-medium">Tên đăng nhập
-                <input autoComplete="username" className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2" value={adminUsername} onChange={(event) => setAdminUsername(event.target.value)} required />
+              <label style={{ display: "grid", gap: 6, fontSize: 14, fontWeight: 600 }}>
+                Tên đăng nhập
+                <input
+                  autoComplete="username"
+                  onChange={(event) => setAdminUsername(event.target.value)}
+                  required
+                  style={{ width: "100%", padding: "10px 12px", border: "1px solid var(--border)", borderRadius: 8, background: "var(--background)", color: "var(--foreground)" }}
+                  value={adminUsername}
+                />
               </label>
-              <label className="block text-sm font-medium">Mật khẩu
-                <input autoComplete="current-password" type="password" className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2" value={adminPassword} onChange={(event) => setAdminPassword(event.target.value)} required />
+              <label style={{ display: "grid", gap: 6, fontSize: 14, fontWeight: 600 }}>
+                Mật khẩu
+                <input
+                  autoComplete="current-password"
+                  onChange={(event) => setAdminPassword(event.target.value)}
+                  required
+                  style={{ width: "100%", padding: "10px 12px", border: "1px solid var(--border)", borderRadius: 8, background: "var(--background)", color: "var(--foreground)" }}
+                  type="password"
+                  value={adminPassword}
+                />
               </label>
-              {adminLoginError && <p role="alert" className="text-sm text-destructive">{adminLoginError}</p>}
-              <div className="flex gap-2">
-                <button type="button" className="flex-1 rounded-lg border border-border px-3 py-2" onClick={() => { setIsAdminLoginOpen(false); setAdminPassword(""); }}>Huỷ</button>
-                <button type="submit" disabled={adminLoginBusy} className="flex-1 rounded-lg bg-primary px-3 py-2 font-semibold text-primary-foreground disabled:opacity-60">{adminLoginBusy ? "Đang đăng nhập…" : "Đăng nhập"}</button>
+              {adminLoginError && <p role="alert" style={{ color: "var(--destructive)", fontSize: 13 }}>{adminLoginError}</p>}
+              <div style={{ display: "flex", gap: 8 }}>
+                <button
+                  onClick={() => { setIsAdminLoginOpen(false); setAdminPassword(""); }}
+                  style={{ flex: 1, padding: 10, border: "1px solid var(--border)", borderRadius: 8, background: "transparent", color: "var(--foreground)" }}
+                  type="button"
+                >
+                  Huỷ
+                </button>
+                <button
+                  disabled={adminLoginBusy}
+                  style={{ flex: 1, padding: 10, border: 0, borderRadius: 8, background: "var(--primary)", color: "var(--primary-foreground)", fontWeight: 700, opacity: adminLoginBusy ? 0.6 : 1 }}
+                  type="submit"
+                >
+                  {adminLoginBusy ? "Đang đăng nhập…" : "Đăng nhập"}
+                </button>
               </div>
             </form>
           </div>
