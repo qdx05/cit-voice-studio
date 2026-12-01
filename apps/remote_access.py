@@ -247,7 +247,10 @@ class RemoteAccessMiddleware:
         # mặt, dùng Origin hoặc Referer cùng host làm fallback. Không fallback
         # khi trình duyệt đã đánh dấu cross-site/none.
         same_origin = fetch_site == "same-origin"
-        if not fetch_site:
+        # "none" xuất hiện ở một số luồng điều hướng/embedded browser; không
+        # phải cross-site. Cho phép fallback theo Origin/Referer khi thiếu
+        # metadata hoặc giá trị là none, nhưng luôn từ chối rõ ràng cross-site.
+        if fetch_site in ("", "none"):
             for source in (headers.get("origin", ""), headers.get("referer", "")):
                 if not source:
                     continue
