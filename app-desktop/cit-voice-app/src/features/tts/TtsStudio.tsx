@@ -184,7 +184,9 @@ export const TtsStudio: React.FC = () => {
         setIsAdminLoginOpen(true);
       }
     } catch (error) {
-      setAdminLoginError(error instanceof Error ? error.message : "Không kết nối được máy chủ.");
+      setAdminLoginError(
+        error instanceof Error ? error.message : "Không kết nối được máy chủ."
+      );
       setIsAdminLoginOpen(true);
     }
   };
@@ -198,7 +200,10 @@ export const TtsStudio: React.FC = () => {
         method: "POST",
         credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username: adminUsername, password: adminPassword }),
+        body: JSON.stringify({
+          username: adminUsername,
+          password: adminPassword,
+        }),
       });
       const body = await response.json().catch(() => ({}));
       if (!response.ok) {
@@ -209,14 +214,19 @@ export const TtsStudio: React.FC = () => {
       setIsAdminLoginOpen(false);
       setIsSettingsOpen(true);
     } catch (error) {
-      setAdminLoginError(error instanceof Error ? error.message : "Không thể đăng nhập.");
+      setAdminLoginError(
+        error instanceof Error ? error.message : "Không thể đăng nhập."
+      );
     } finally {
       setAdminLoginBusy(false);
     }
   };
 
   const logoutAdmin = async () => {
-    await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" }).catch(() => undefined);
+    await fetch("/api/auth/logout", {
+      method: "POST",
+      credentials: "same-origin",
+    }).catch(() => undefined);
     setIsAdminAuthenticated(false);
     setIsSettingsOpen(false);
   };
@@ -1296,16 +1306,40 @@ export const TtsStudio: React.FC = () => {
               }}
             >
               <div>
-                <h2 style={{ fontSize: 22, fontWeight: 700 }}>Đăng nhập Admin</h2>
-                <p style={{ marginTop: 4, color: "var(--muted-foreground)", fontSize: 14 }}>Khu vực quản trị CIT Voice Studio</p>
+                <h2 style={{ fontSize: 22, fontWeight: 700 }}>
+                  Đăng nhập Admin
+                </h2>
+                <p
+                  style={{
+                    marginTop: 4,
+                    color: "var(--muted-foreground)",
+                    fontSize: 14,
+                  }}
+                >
+                  Khu vực quản trị CIT Voice Studio
+                </p>
               </div>
-              <label style={{ display: "grid", gap: 6, fontSize: 14, fontWeight: 600 }}>
+              <label
+                style={{
+                  display: "grid",
+                  gap: 6,
+                  fontSize: 14,
+                  fontWeight: 600,
+                }}
+              >
                 Tên đăng nhập
                 <input
                   autoComplete="username"
                   onChange={(event) => setAdminUsername(event.target.value)}
                   required
-                  style={{ width: "100%", padding: "10px 12px", border: "1px solid var(--border)", borderRadius: 8, background: "var(--background)", color: "var(--foreground)" }}
+                  style={{
+                    width: "100%",
+                    padding: "10px 12px",
+                    border: "1px solid var(--border)",
+                    borderRadius: 8,
+                    background: "var(--background)",
+                    color: "var(--foreground)",
+                  }}
                   value={adminUsername}
                 />
               </label>
@@ -1320,18 +1354,44 @@ export const TtsStudio: React.FC = () => {
                   value={adminPassword}
                 />
               </label>
-              {adminLoginError && <p role="alert" style={{ color: "var(--destructive)", fontSize: 13 }}>{adminLoginError}</p>}
+              {adminLoginError && (
+                <p
+                  role="alert"
+                  style={{ color: "var(--destructive)", fontSize: 13 }}
+                >
+                  {adminLoginError}
+                </p>
+              )}
               <div style={{ display: "flex", gap: 8 }}>
                 <button
-                  onClick={() => { setIsAdminLoginOpen(false); setAdminPassword(""); }}
-                  style={{ flex: 1, padding: 10, border: "1px solid var(--border)", borderRadius: 8, background: "transparent", color: "var(--foreground)" }}
+                  onClick={() => {
+                    setIsAdminLoginOpen(false);
+                    setAdminPassword("");
+                  }}
+                  style={{
+                    flex: 1,
+                    padding: 10,
+                    border: "1px solid var(--border)",
+                    borderRadius: 8,
+                    background: "transparent",
+                    color: "var(--foreground)",
+                  }}
                   type="button"
                 >
                   Huỷ
                 </button>
                 <button
                   disabled={adminLoginBusy}
-                  style={{ flex: 1, padding: 10, border: 0, borderRadius: 8, background: "var(--primary)", color: "var(--primary-foreground)", fontWeight: 700, opacity: adminLoginBusy ? 0.6 : 1 }}
+                  style={{
+                    flex: 1,
+                    padding: 10,
+                    border: 0,
+                    borderRadius: 8,
+                    background: "var(--primary)",
+                    color: "var(--primary-foreground)",
+                    fontWeight: 700,
+                    opacity: adminLoginBusy ? 0.6 : 1,
+                  }}
                   type="submit"
                 >
                   {adminLoginBusy ? "Đang đăng nhập…" : "Đăng nhập"}
@@ -1370,7 +1430,24 @@ export const TtsStudio: React.FC = () => {
         />
 
         {isSettingsOpen && isRemoteBrowser && isAdminAuthenticated && (
-          <button onClick={() => void logoutAdmin()} style={{ position: "fixed", top: 20, right: 20, zIndex: 100, border: "1px solid var(--border)", borderRadius: 8, background: "var(--card)", padding: "8px 12px", fontSize: 14, fontWeight: 600, color: "var(--foreground)", boxShadow: "0 4px 12px rgba(0,0,0,0.15)" }} type="button">
+          <button
+            onClick={() => void logoutAdmin()}
+            style={{
+              position: "fixed",
+              top: 20,
+              right: 20,
+              zIndex: 100,
+              border: "1px solid var(--border)",
+              borderRadius: 8,
+              background: "var(--card)",
+              padding: "8px 12px",
+              fontSize: 14,
+              fontWeight: 600,
+              color: "var(--foreground)",
+              boxShadow: "0 4px 12px rgba(0,0,0,0.15)",
+            }}
+            type="button"
+          >
             Đăng xuất Admin
           </button>
         )}
