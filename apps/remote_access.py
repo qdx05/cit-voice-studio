@@ -242,14 +242,17 @@ class RemoteAccessMiddleware:
             return
 
         if path in PUBLIC_PATHS:
-            if method == "OPTIONS" or (method == "GET" and path in {"/health", "/voices"}):
+            if method == "OPTIONS":
                 await self.app(scope, receive, send)
                 return
             api_key_ok = hmac.compare_digest(_key_from(scope).encode(), state["api_key"].encode())
             headers = {name.decode("latin-1").lower(): value.decode("latin-1") for name, value in scope.get("headers", [])}
             origin = headers.get("origin", "")
             host = headers.get("host", "").lower()
-            same_origin = bool(origin) and urlsplit(origin).netloc.lower() == host and urlsplit(origin).scheme in ("http", "https")
+            same_origin = (
+                (bool(origin) and urlsplit(origin).netloc.lower() == host and urlsplit(origin).scheme in ("http", "https"))
+                or headers.get("sec-fetch-site") == "same-origin"
+            )
             if not (api_key_ok or is_authenticated(scope) or same_origin):
                 await _deny(scope, send, 401, "Cần API key khi gọi API từ ứng dụng bên ngoài.")
                 return
