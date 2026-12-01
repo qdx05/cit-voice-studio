@@ -162,7 +162,7 @@ def test_remote_cannot_reach_internal_api_even_with_key(cfg):
     c = _client(LAN)
     for path in ("/api/history", "/openapi-like"):
         assert c.get(path, headers={"X-API-Key": key}).status_code == 404, path
-    studio_headers = {"Origin": "http://127.0.0.1:8001"}
+    studio_headers = {"Origin": "http://127.0.0.1:8001", "Sec-Fetch-Site": "same-origin"}
     assert c.get("/api/history", headers=studio_headers).status_code == 200
     assert c.get("/api/remote-access", headers={"X-API-Key": key}).status_code == 401
     assert c.get("/", headers={"X-API-Key": key}).status_code == 404  # UI route is not registered in this middleware unit app
