@@ -143,7 +143,93 @@ export const TtsStudio: React.FC = () => {
   const [settingsSection, setSettingsSection] = useState<
     "models" | undefined
   >();
+  const isRemoteBrowser =
+    typeof window !== "undefined" &&
+    !window.location.protocol.startsWith("file:") &&
+    !["localhost", "127.0.0.1", "::1"].includes(window.location.hostname);
+  const [isAdminAuthenticated, setIsAdminAuthenticated] = useState(
+    !isRemoteBrowser
+  );
+  const [isAdminLoginOpen, setIsAdminLoginOpen] = useState(false);
+  const [adminUsername, setAdminUsername] = useState("");
+  const [adminPassword, setAdminPassword] = useState("");
+  const [adminLoginError, setAdminLoginError] = useState("");
+  const [adminLoginBusy, setAdminLoginBusy] = useState(false);
   const [isDictionaryOpen, setIsDictionaryOpen] = useState(false);
+
+  // Trang Studio luôn công khai. Chỉ kiểm tra phiên khi người dùng mở khu vực Cài đặt/quản trị.
+  const openAdminSettings = async (section?: "models") => {
+    setSettingsSection(section);
+    if (!isRemoteBrowser) {
+      setIsSettingsOpen(true);
+      return;
+    }
+    try {
+      const response = await fetch("/api/auth/status", {
+        credentials: "same-origin",
+        cache: "no-store",
+      });
+      if (!response.ok) {
+        throw new Error("Không kiểm tra được phiên Admin.");
+      }
+      const status = await response.json();
+      if (status.authenticated) {
+        setIsAdminAuthenticated(true);
+        setIsSettingsOpen(true);
+      } else if (status.configured) {
+        setAdminLoginError("");
+        setIsAdminLoginOpen(true);
+      } else {
+        setAdminLoginError("Máy chủ chưa cấu hình tài khoản Admin.");
+        setIsAdminLoginOpen(true);
+      }
+    } catch (error) {
+      setAdminLoginError(
+        error instanceof Error ? error.message : "Không kết nối được máy chủ."
+      );
+      setIsAdminLoginOpen(true);
+    }
+  };
+
+  const submitAdminLogin = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setAdminLoginBusy(true);
+    setAdminLoginError("");
+    try {
+      const response = await fetch("/api/auth/login", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          username: adminUsername,
+          password: adminPassword,
+        }),
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(body.detail || "Đăng nhập thất bại.");
+      }
+      setAdminPassword("");
+      setIsAdminAuthenticated(true);
+      setIsAdminLoginOpen(false);
+      setIsSettingsOpen(true);
+    } catch (error) {
+      setAdminLoginError(
+        error instanceof Error ? error.message : "Không thể đăng nhập."
+      );
+    } finally {
+      setAdminLoginBusy(false);
+    }
+  };
+
+  const logoutAdmin = async () => {
+    await fetch("/api/auth/logout", {
+      method: "POST",
+      credentials: "same-origin",
+    }).catch(() => undefined);
+    setIsAdminAuthenticated(false);
+    setIsSettingsOpen(false);
+  };
 
   // Trạng thái máy chủ và màn hình khởi động
   const [connectionStatus, setConnectionStatus] =
@@ -736,10 +822,7 @@ export const TtsStudio: React.FC = () => {
         <Header
           engineName={engineName}
           isDark={isDark}
-          onOpenSettings={() => {
-            setSettingsSection("models");
-            setIsSettingsOpen(true);
-          }}
+          onOpenSettings={() => void openAdminSettings("models")}
           onRefresh={restartConnection}
           onToggleDark={() => {
             setIsDark(!isDark);
@@ -826,8 +909,7 @@ export const TtsStudio: React.FC = () => {
                         if (item.tab === "dictionary") {
                           setIsDictionaryOpen(true);
                         } else if (item.tab === "settings") {
-                          setSettingsSection(undefined);
-                          setIsSettingsOpen(true);
+                          void openAdminSettings();
                         } else {
                           setActiveTab(item.tab as ActiveTab);
                         }
@@ -1195,6 +1277,144 @@ export const TtsStudio: React.FC = () => {
         {/* Thông báo "Đã lưu" sau mỗi lần lưu file (app desktop). */}
         <SavedFileToast />
 
+        {isAdminLoginOpen && (
+          <div
+            role="presentation"
+            style={{
+              position: "fixed",
+              inset: 0,
+              zIndex: 90,
+              display: "grid",
+              placeItems: "center",
+              padding: 16,
+              background: "rgb(0 0 0 / 60%)",
+            }}
+          >
+            <form
+              onSubmit={submitAdminLogin}
+              style={{
+                display: "grid",
+                gap: 16,
+                width: "100%",
+                maxWidth: 400,
+                padding: 24,
+                border: "1px solid var(--border)",
+                borderRadius: 16,
+                background: "var(--card)",
+                color: "var(--card-foreground)",
+                boxShadow: "0 20px 50px rgb(0 0 0 / 25%)",
+              }}
+            >
+              <div>
+                <h2 style={{ fontSize: 22, fontWeight: 700 }}>
+                  Đăng nhập Admin
+                </h2>
+                <p
+                  style={{
+                    marginTop: 4,
+                    color: "var(--muted-foreground)",
+                    fontSize: 14,
+                  }}
+                >
+                  Khu vực quản trị CIT Voice Studio
+                </p>
+              </div>
+              <label
+                style={{
+                  display: "grid",
+                  gap: 6,
+                  fontSize: 14,
+                  fontWeight: 600,
+                }}
+              >
+                Tên đăng nhập
+                <input
+                  autoComplete="username"
+                  onChange={(event) => setAdminUsername(event.target.value)}
+                  required
+                  style={{
+                    width: "100%",
+                    padding: "10px 12px",
+                    border: "1px solid var(--border)",
+                    borderRadius: 8,
+                    background: "var(--background)",
+                    color: "var(--foreground)",
+                  }}
+                  value={adminUsername}
+                />
+              </label>
+              <label
+                style={{
+                  display: "grid",
+                  gap: 6,
+                  fontSize: 14,
+                  fontWeight: 600,
+                }}
+              >
+                Mật khẩu
+                <input
+                  autoComplete="current-password"
+                  onChange={(event) => setAdminPassword(event.target.value)}
+                  required
+                  style={{
+                    width: "100%",
+                    padding: "10px 12px",
+                    border: "1px solid var(--border)",
+                    borderRadius: 8,
+                    background: "var(--background)",
+                    color: "var(--foreground)",
+                  }}
+                  type="password"
+                  value={adminPassword}
+                />
+              </label>
+              {adminLoginError && (
+                <p
+                  role="alert"
+                  style={{ color: "var(--destructive)", fontSize: 13 }}
+                >
+                  {adminLoginError}
+                </p>
+              )}
+              <div style={{ display: "flex", gap: 8 }}>
+                <button
+                  onClick={() => {
+                    setIsAdminLoginOpen(false);
+                    setAdminPassword("");
+                  }}
+                  style={{
+                    flex: 1,
+                    padding: 10,
+                    border: "1px solid var(--border)",
+                    borderRadius: 8,
+                    background: "transparent",
+                    color: "var(--foreground)",
+                  }}
+                  type="button"
+                >
+                  Huỷ
+                </button>
+                <button
+                  disabled={adminLoginBusy}
+                  style={{
+                    flex: 1,
+                    padding: 10,
+                    border: 0,
+                    borderRadius: 8,
+                    background: "var(--primary)",
+                    color: "var(--primary-foreground)",
+                    fontWeight: 700,
+                    opacity: adminLoginBusy ? 0.6 : 1,
+                  }}
+                  type="submit"
+                >
+                  {adminLoginBusy ? "Đang đăng nhập…" : "Đăng nhập"}
+                </button>
+              </div>
+            </form>
+          </div>
+        )}
+
         {/* Hộp thoại cài đặt */}
         <SettingsModal
           initialSection={settingsSection}
@@ -1223,12 +1443,35 @@ export const TtsStudio: React.FC = () => {
           voices={voices}
         />
 
+        {isSettingsOpen && isRemoteBrowser && isAdminAuthenticated && (
+          <button
+            onClick={() => void logoutAdmin()}
+            style={{
+              position: "fixed",
+              top: 20,
+              right: 20,
+              zIndex: 100,
+              border: "1px solid var(--border)",
+              borderRadius: 8,
+              background: "var(--card)",
+              padding: "8px 12px",
+              fontSize: 14,
+              fontWeight: 600,
+              color: "var(--foreground)",
+              boxShadow: "0 4px 12px rgba(0,0,0,0.15)",
+            }}
+            type="button"
+          >
+            Đăng xuất Admin
+          </button>
+        )}
+
         {/* Màn hình chờ khi khởi động */}
         {isInitialLoading && !isSettingsOpen && (
           <LoadingScreen
             isDark={isDark}
             message={loadingMessage}
-            onOpenSettings={() => setIsSettingsOpen(true)}
+            onOpenSettings={() => void openAdminSettings()}
             onRetry={restartConnection}
             status={loadingState}
           />

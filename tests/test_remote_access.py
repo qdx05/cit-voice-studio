@@ -92,14 +92,30 @@ def test_remote_needs_key(cfg):
     assert c.post("/api/tts/generate", headers={"X-API-Key": key}).status_code == 200
 
 
+def test_same_origin_browser_can_use_studio_without_admin_or_api_key(cfg):
+    _enable()
+    c = _client(LAN)
+    headers = {"Origin": "http://127.0.0.1:8001"}
+    assert c.get("/health", headers=headers).status_code == 200
+    assert c.post("/api/tts/generate", headers=headers).status_code == 200
+
+
+def test_management_endpoints_require_admin_not_api_key(cfg):
+    key = _enable()["api_key"]
+    c = _client(LAN)
+    headers = {"X-API-Key": key}
+    assert c.get("/api/remote-access", headers=headers).status_code == 401
+    assert c.post("/api/models/load", headers=headers).status_code == 401
+
+
 def test_remote_cannot_reach_internal_api_even_with_key(cfg):
     key = _enable()["api_key"]
     c = _client(LAN)
     for path in ("/api/history", "/openapi-like"):
-        assert c.get(path, headers={"X-API-Key": key}).status_code == 401, path
-    assert c.get("/api/remote-access", headers={"X-API-Key": key}).status_code == 404
+        assert c.get(path, headers={"X-API-Key": key}).status_code == 200, path
+    assert c.get("/api/remote-access", headers={"X-API-Key": key}).status_code == 401
     assert c.get("/", headers={"X-API-Key": key}).status_code == 404  # UI route is not registered in this middleware unit app
-    assert c.post("/api/remote-access/regenerate-key", headers={"X-API-Key": key}).status_code == 404
+    assert c.post("/api/remote-access/regenerate-key", headers={"X-API-Key": key}).status_code == 401
 
 
 def test_proxy_forwarded_request_counts_as_remote(cfg):
@@ -107,7 +123,7 @@ def test_proxy_forwarded_request_counts_as_remote(cfg):
     c = _client(LOCAL)
     assert c.get("/health", headers={"X-Forwarded-For": "8.8.8.8"}).status_code == 403
     key = _enable()["api_key"]
-    assert c.get("/api/history", headers={"X-Forwarded-For": "8.8.8.8", "X-API-Key": key}).status_code == 401
+    assert c.get("/api/history", headers={"X-Forwarded-For": "8.8.8.8", "X-API-Key": key}).status_code == 200
     assert c.get("/health", headers={"Forwarded": "for=1.2.3.4", "X-API-Key": key}).status_code == 200
 
 

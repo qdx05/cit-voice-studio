@@ -206,11 +206,6 @@ class RemoteAccessMiddleware:
         if not state["enabled"]:
             await _deny(scope, send, 403, "Truy cập từ máy khác đang tắt. Bật trong Cài đặt của CIT Voice Studio.")
             return
-        # API quản lý khoá truy cập từ xa tuyệt đối không được công khai:
-        # GET trả về chính API key dùng cho các client bên ngoài.
-        if path.startswith("/api/remote-access"):
-            await _deny(scope, send, 404, "Không tìm thấy.")
-            return
         if path in {"/api/auth/status", "/api/auth/login", "/api/auth/logout"}:
             await self.app(scope, receive, send)
             return
@@ -220,21 +215,47 @@ class RemoteAccessMiddleware:
         if path in DOC_PATHS:
             await self.app(scope, receive, send)
             return
-        if path in PUBLIC_PATHS:
-            if scope.get("method") == "OPTIONS":
-                await self.app(scope, receive, send)
-                return
-            api_key_ok = hmac.compare_digest(_key_from(scope).encode(), state["api_key"].encode())
-            from apps.admin_auth import is_authenticated
-            if not api_key_ok and not is_authenticated(scope):
-                await _deny(scope, send, 401, "Cần đăng nhập Admin hoặc cung cấp X-API-Key.")
+        method = scope.get("method", "GET").upper()
+        from apps.admin_auth import is_authenticated
+
+        # Các API quản trị: chỉ Admin từ xa mới được gọi. Máy cục bộ đã được
+        # loại ở đầu middleware nên vẫn giữ nguyên trải nghiệm desktop.
+        admin_path = path == "/api/remote-access" or path.startswith("/api/remote-access/")
+        admin_action = (method, path) in {
+            ("PUT", "/api/settings/server-port"),
+            ("POST", "/api/app/restart"),
+            ("PUT", "/api/app/update-check"),
+            ("POST", "/api/models/load"),
+            ("POST", "/api/models/download"),
+            ("POST", "/api/models/download/cancel"),
+        }
+        if admin_path or admin_action:
+            if not is_authenticated(scope):
+                await _deny(scope, send, 401, "Cần đăng nhập Admin để sử dụng chức năng quản trị.")
                 return
             await self.app(scope, receive, send)
             return
-        from apps.admin_auth import is_authenticated
-        if not is_authenticated(scope):
-            await _deny(scope, send, 401, "Phiên đăng nhập Admin không hợp lệ hoặc đã hết hạn.")
+
+        if path in PUBLIC_PATHS:
+            if method == "OPTIONS":
+                await self.app(scope, receive, send)
+                return
+            api_key_ok = hmac.compare_digest(_key_from(scope).encode(), state["api_key"].encode())
+            headers = {name.decode("latin-1").lower(): value.decode("latin-1") for name, value in scope.get("headers", [])}
+            origin = headers.get("origin", "")
+            host = headers.get("host", "").lower()
+            same_origin = (
+                (bool(origin) and urlsplit(origin).netloc.lower() == host and urlsplit(origin).scheme in ("http", "https"))
+                or headers.get("sec-fetch-site") == "same-origin"
+            )
+            if not (api_key_ok or is_authenticated(scope) or same_origin):
+                await _deny(scope, send, 401, "Cần API key khi gọi API từ ứng dụng bên ngoài.")
+                return
+            await self.app(scope, receive, send)
             return
+
+        # Các API còn lại phục vụ tính năng thông thường của Studio (lịch sử,
+        # giọng cá nhân, giao diện...) không bắt buộc đăng nhập Admin.
         await self.app(scope, receive, send)
 
 
