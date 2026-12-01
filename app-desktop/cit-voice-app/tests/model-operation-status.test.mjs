@@ -42,8 +42,8 @@ function render(status, props = {}) {
       cancelling: false,
       error: null,
       modelName: "Turbo FP32",
-      onCancel() {},
-      onRetry() {},
+      onCancel() { /* No-op: this render test does not trigger cancellation. */ },
+      onRetry() { /* No-op: this render test does not trigger retries. */ },
       status: { ...initial, ...status },
       ...props,
     })
