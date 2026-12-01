@@ -147,7 +147,9 @@ export const TtsStudio: React.FC = () => {
     typeof window !== "undefined" &&
     !window.location.protocol.startsWith("file:") &&
     !["localhost", "127.0.0.1", "::1"].includes(window.location.hostname);
-  const [isAdminAuthenticated, setIsAdminAuthenticated] = useState(!isRemoteBrowser);
+  const [isAdminAuthenticated, setIsAdminAuthenticated] = useState(
+    !isRemoteBrowser
+  );
   const [isAdminLoginOpen, setIsAdminLoginOpen] = useState(false);
   const [adminUsername, setAdminUsername] = useState("");
   const [adminPassword, setAdminPassword] = useState("");
@@ -1368,7 +1370,9 @@ export const TtsStudio: React.FC = () => {
         />
 
         {isSettingsOpen && isRemoteBrowser && isAdminAuthenticated && (
-          <button type="button" onClick={() => void logoutAdmin()} className="fixed right-5 top-5 z-[100] rounded-lg border border-border bg-card px-3 py-2 text-sm font-semibold text-foreground shadow-lg">Đăng xuất Admin</button>
+          <button className="fixed top-5 right-5 z-[100] rounded-lg border border-border bg-card px-3 py-2 text-sm font-semibold text-foreground shadow-lg" onClick={() => void logoutAdmin()} type="button">
+            Đăng xuất Admin
+          </button>
         )}
 
         {/* Màn hình chờ khi khởi động */}
