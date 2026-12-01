@@ -23,6 +23,8 @@ Do not commit credentials, put them in frontend build variables, or send them in
 
 ## Behavior
 
+- The sign-in page is served at the app root (`/`); the session status endpoint is internal and does not expose credentials.
+
 - The web login is available only while the existing **Remote Access** feature is enabled.
 - The browser session is stored in an HttpOnly, SameSite=Strict cookie and expires after 12 hours. Logging out revokes that session.
 - Session identifiers are stored hashed in `~/CitVoiceStudio/admin-sessions.json`; keep the existing persistent application data volume mounted.
