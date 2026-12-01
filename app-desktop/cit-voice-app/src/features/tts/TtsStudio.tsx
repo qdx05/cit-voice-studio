@@ -1343,13 +1343,27 @@ export const TtsStudio: React.FC = () => {
                   value={adminUsername}
                 />
               </label>
-              <label style={{ display: "grid", gap: 6, fontSize: 14, fontWeight: 600 }}>
+              <label
+                style={{
+                  display: "grid",
+                  gap: 6,
+                  fontSize: 14,
+                  fontWeight: 600,
+                }}
+              >
                 Mật khẩu
                 <input
                   autoComplete="current-password"
                   onChange={(event) => setAdminPassword(event.target.value)}
                   required
-                  style={{ width: "100%", padding: "10px 12px", border: "1px solid var(--border)", borderRadius: 8, background: "var(--background)", color: "var(--foreground)" }}
+                  style={{
+                    width: "100%",
+                    padding: "10px 12px",
+                    border: "1px solid var(--border)",
+                    borderRadius: 8,
+                    background: "var(--background)",
+                    color: "var(--foreground)",
+                  }}
                   type="password"
                   value={adminPassword}
                 />
