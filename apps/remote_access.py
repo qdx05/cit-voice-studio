@@ -236,36 +236,40 @@ class RemoteAccessMiddleware:
             await self.app(scope, receive, send)
             return
 
-        if path in PUBLIC_PATHS:
-            if method == "OPTIONS":
-                await self.app(scope, receive, send)
-                return
-            api_key_ok = hmac.compare_digest(_key_from(scope).encode(), state["api_key"].encode())
-            headers = {name.decode("latin-1").lower(): value.decode("latin-1") for name, value in scope.get("headers", [])}
-            origin = headers.get("origin", "")
-            host = headers.get("host", "").lower()
-            # Reverse proxy (Traefik / nginx / Cloudflare Tunnel) có thể chuyển
-            # Host nội bộ tới backend và giữ hostname public trong X-Forwarded-Host.
-            # So sánh cả hai để request cùng origin của giao diện Studio không bị
-            # nhầm thành ứng dụng bên ngoài và yêu cầu API key.
-            forwarded_host = headers.get("x-forwarded-host", "").split(",", 1)[0].strip().lower()
-            origin_host = urlsplit(origin).netloc.lower() if origin else ""
-            same_origin = (
-                (
-                    bool(origin_host)
-                    and origin_host in {host, forwarded_host}
-                    and urlsplit(origin).scheme in ("http", "https")
-                )
-                or headers.get("sec-fetch-site") == "same-origin"
+        headers = {name.decode("latin-1").lower(): value.decode("latin-1") for name, value in scope.get("headers", [])}
+        origin = headers.get("origin", "")
+        host = headers.get("host", "").lower()
+        # Reverse proxy (Traefik / nginx / Cloudflare Tunnel) có thể chuyển
+        # Host nội bộ tới backend và giữ hostname public trong X-Forwarded-Host.
+        forwarded_host = headers.get("x-forwarded-host", "").split(",", 1)[0].strip().lower()
+        origin_host = urlsplit(origin).netloc.lower() if origin else ""
+        same_origin = (
+            (
+                bool(origin_host)
+                and origin_host in {host, forwarded_host}
+                and urlsplit(origin).scheme in ("http", "https")
             )
-            if not (api_key_ok or is_authenticated(scope) or same_origin):
+            or headers.get("sec-fetch-site") == "same-origin"
+        )
+
+        if method == "OPTIONS" and path in PUBLIC_PATHS:
+            await self.app(scope, receive, send)
+            return
+
+        if path in PUBLIC_PATHS:
+            api_key_ok = hmac.compare_digest(_key_from(scope).encode(), state["api_key"].encode())
+            if not (api_key_ok or same_origin):
                 await _deny(scope, send, 401, "Cần API key khi gọi API từ ứng dụng bên ngoài.")
                 return
             await self.app(scope, receive, send)
             return
 
-        # Các API còn lại phục vụ tính năng thông thường của Studio (lịch sử,
-        # giọng cá nhân, giao diện...) không bắt buộc đăng nhập Admin.
+        # API nội bộ (lịch sử, giọng tùy chỉnh, cài đặt giao diện...) chỉ dành
+        # cho chính trang Studio cùng origin. API key tích hợp KHÔNG được cấp
+        # quyền gọi các endpoint này; các thao tác quản trị đã bị chặn riêng ở trên.
+        if not same_origin:
+            await _deny(scope, send, 404, "Không tìm thấy.")
+            return
         await self.app(scope, receive, send)
 
 
