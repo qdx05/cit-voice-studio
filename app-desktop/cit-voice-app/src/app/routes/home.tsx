@@ -4,7 +4,7 @@ import { TtsStudio } from "@/features/tts/TtsStudio";
 type AuthState = "checking" | "local" | "login" | "ready" | "unconfigured";
 
 function AdminGate() {
-  const isLocal = ["localhost", "127.0.0.1", "::1"].includes(window.location.hostname);
+  const isLocal = window.location.protocol === "file:" || ["localhost", "127.0.0.1", "::1"].includes(window.location.hostname);
   const [state, setState] = useState<AuthState>(isLocal ? "local" : "checking");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
