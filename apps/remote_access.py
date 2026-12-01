@@ -206,11 +206,6 @@ class RemoteAccessMiddleware:
         if not state["enabled"]:
             await _deny(scope, send, 403, "Truy cập từ máy khác đang tắt. Bật trong Cài đặt của CIT Voice Studio.")
             return
-        # API quản lý khoá truy cập từ xa tuyệt đối không được công khai:
-        # GET trả về chính API key dùng cho các client bên ngoài.
-        if path.startswith("/api/remote-access"):
-            await _deny(scope, send, 404, "Không tìm thấy.")
-            return
         if path in {"/api/auth/status", "/api/auth/login", "/api/auth/logout"}:
             await self.app(scope, receive, send)
             return
