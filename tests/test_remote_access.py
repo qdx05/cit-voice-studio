@@ -100,6 +100,19 @@ def test_same_origin_browser_can_use_studio_without_admin_or_api_key(cfg):
     assert c.post("/api/tts/generate", headers=headers).status_code == 200
 
 
+def test_same_origin_browser_works_behind_reverse_proxy(cfg):
+    _enable()
+    c = _client(LAN)
+    headers = {
+        "Origin": "https://studio.example.com",
+        "Host": "cit-voice-backend:8001",
+        "X-Forwarded-Host": "studio.example.com",
+        "X-Forwarded-For": "203.0.113.10",
+    }
+    assert c.get("/health", headers=headers).status_code == 200
+    assert c.post("/api/tts/generate", headers=headers).status_code == 200
+
+
 def test_management_endpoints_require_admin_not_api_key(cfg):
     key = _enable()["api_key"]
     c = _client(LAN)
