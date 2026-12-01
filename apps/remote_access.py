@@ -237,20 +237,12 @@ class RemoteAccessMiddleware:
             return
 
         headers = {name.decode("latin-1").lower(): value.decode("latin-1") for name, value in scope.get("headers", [])}
-        origin = headers.get("origin", "")
-        host = headers.get("host", "").lower()
-        # Reverse proxy (Traefik / nginx / Cloudflare Tunnel) có thể chuyển
-        # Host nội bộ tới backend và giữ hostname public trong X-Forwarded-Host.
-        forwarded_host = headers.get("x-forwarded-host", "").split(",", 1)[0].strip().lower()
-        origin_host = urlsplit(origin).netloc.lower() if origin else ""
-        same_origin = (
-            (
-                bool(origin_host)
-                and origin_host in {host, forwarded_host}
-                and urlsplit(origin).scheme in ("http", "https")
-            )
-            or headers.get("sec-fetch-site") == "same-origin"
-        )
+        # Sec-Fetch-Site do trình duyệt tự gắn và JavaScript không được phép giả
+        # mạo. Không dùng Origin/X-Forwarded-Host làm bằng chứng same-origin:
+        # client bên ngoài có thể tự gửi hai header đó để vượt qua API key.
+        # Reverse proxy cần chuyển tiếp nguyên vẹn Sec-Fetch-Site (mặc định
+        # Traefik/nginx/Cloudflare Tunnel đều chuyển tiếp request headers).
+        same_origin = headers.get("sec-fetch-site", "").lower() == "same-origin"
 
         if method == "OPTIONS" and path in PUBLIC_PATHS:
             await self.app(scope, receive, send)
