@@ -114,6 +114,28 @@ def test_same_origin_browser_works_behind_reverse_proxy(cfg):
     assert c.post("/api/tts/generate", headers=headers).status_code == 200
 
 
+def test_same_origin_referer_fallback_when_fetch_metadata_is_missing(cfg):
+    _enable()
+    c = _client(LAN)
+    headers = {
+        "Host": "ofuwy6xi9oleerp2tu9nr24.20.214.138.91.sslip.io",
+        "Referer": "http://ofuwy6xi9oleerp2tu9nr24.20.214.138.91.sslip.io/",
+    }
+    assert c.get("/health", headers=headers).status_code == 200
+    assert c.get("/api/history", headers=headers).status_code == 200
+
+
+def test_cross_site_fetch_metadata_cannot_use_referer_fallback(cfg):
+    _enable()
+    c = _client(LAN)
+    headers = {
+        "Host": "studio.example.com",
+        "Referer": "https://studio.example.com/",
+        "Sec-Fetch-Site": "cross-site",
+    }
+    assert c.get("/health", headers=headers).status_code == 401
+
+
 def test_external_api_key_cannot_access_internal_studio_apis(cfg):
     key = _enable()["api_key"]
     c = _client(LAN)
