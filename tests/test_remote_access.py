@@ -95,7 +95,7 @@ def test_remote_needs_key(cfg):
 def test_same_origin_browser_can_use_studio_without_admin_or_api_key(cfg):
     _enable()
     c = _client(LAN)
-    headers = {"Origin": "http://127.0.0.1:8001"}
+    headers = {"Origin": "http://127.0.0.1:8001", "Sec-Fetch-Site": "same-origin"}
     assert c.get("/health", headers=headers).status_code == 200
     assert c.post("/api/tts/generate", headers=headers).status_code == 200
 
@@ -108,6 +108,7 @@ def test_same_origin_browser_works_behind_reverse_proxy(cfg):
         "Host": "cit-voice-backend:8001",
         "X-Forwarded-Host": "studio.example.com",
         "X-Forwarded-For": "203.0.113.10",
+        "Sec-Fetch-Site": "same-origin",
     }
     assert c.get("/health", headers=headers).status_code == 200
     assert c.post("/api/tts/generate", headers=headers).status_code == 200
@@ -121,6 +122,19 @@ def test_external_api_key_cannot_access_internal_studio_apis(cfg):
     for path in ("/api/history", "/api/ui/prefs", "/api/pronunciations", "/api/models"):
         assert c.get(path, headers=headers).status_code == 404, path
     assert c.get("/api/history").status_code == 404
+
+
+def test_spoofed_origin_and_forwarded_host_do_not_bypass_api_key(cfg):
+    _enable()
+    c = _client(LAN)
+    headers = {
+        "Origin": "https://studio.example.com",
+        "Host": "cit-voice-backend:8001",
+        "X-Forwarded-Host": "studio.example.com",
+        "Sec-Fetch-Site": "cross-site",
+    }
+    assert c.get("/health", headers=headers).status_code == 401
+    assert c.get("/api/history", headers=headers).status_code == 404
 
 
 def test_browser_fetch_metadata_allows_same_origin_behind_proxy(cfg):
