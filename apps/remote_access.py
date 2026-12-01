@@ -206,14 +206,35 @@ class RemoteAccessMiddleware:
         if not state["enabled"]:
             await _deny(scope, send, 403, "Truy cập từ máy khác đang tắt. Bật trong Cài đặt của CIT Voice Studio.")
             return
-        if path not in PUBLIC_PATHS and path not in DOC_PATHS:
+        # API quản lý khoá truy cập từ xa tuyệt đối không được công khai:
+        # GET trả về chính API key dùng cho các client bên ngoài.
+        if path.startswith("/api/remote-access"):
             await _deny(scope, send, 404, "Không tìm thấy.")
             return
-        # OPTIONS là preflight CORS của trình duyệt: không mang được khoá.
-        if path in PUBLIC_PATHS and scope.get("method") != "OPTIONS":
-            if not hmac.compare_digest(_key_from(scope).encode(), state["api_key"].encode()):
-                await _deny(scope, send, 401, "Thiếu hoặc sai khoá API. Gửi header X-API-Key: <khoá>.")
+        if path in {"/api/auth/status", "/api/auth/login", "/api/auth/logout"}:
+            await self.app(scope, receive, send)
+            return
+        if path in {"/", "/favicon.ico"} or path.startswith("/assets/"):
+            await self.app(scope, receive, send)
+            return
+        if path in DOC_PATHS:
+            await self.app(scope, receive, send)
+            return
+        if path in PUBLIC_PATHS:
+            if scope.get("method") == "OPTIONS":
+                await self.app(scope, receive, send)
                 return
+            api_key_ok = hmac.compare_digest(_key_from(scope).encode(), state["api_key"].encode())
+            from apps.admin_auth import is_authenticated
+            if not api_key_ok and not is_authenticated(scope):
+                await _deny(scope, send, 401, "Cần đăng nhập Admin hoặc cung cấp X-API-Key.")
+                return
+            await self.app(scope, receive, send)
+            return
+        from apps.admin_auth import is_authenticated
+        if not is_authenticated(scope):
+            await _deny(scope, send, 401, "Phiên đăng nhập Admin không hợp lệ hoặc đã hết hạn.")
+            return
         await self.app(scope, receive, send)
 
 
@@ -245,12 +266,27 @@ def require_this_machine(request: Request) -> None:
     Host để chống DNS rebinding - nếu không, trang lạ đọc được khoá rồi gửi đi."""
     host = (request.headers.get("host") or "").rsplit(":", 1)[0].strip("[]").lower()
     if host not in _LOCAL_HOSTNAMES:
+        from apps.admin_auth import is_authenticated
+        if is_authenticated(request.scope):
+            return
         raise HTTPException(status_code=403, detail="Chỉ đổi được từ ứng dụng trên máy này.")
     origin = request.headers.get("origin")
     if origin and origin != "null":
         parts = urlsplit(origin)
         if parts.scheme not in ("http", "https") or (parts.hostname or "").lower() not in _LOCAL_HOSTNAMES:
             raise HTTPException(status_code=403, detail="Chỉ đổi được từ ứng dụng trên máy này.")
+
+
+def require_local_machine(request: Request) -> None:
+    """Chỉ cho phép thao tác mở thư mục trên máy chủ cục bộ, không qua Admin web."""
+    host = (request.headers.get("host") or "").rsplit(":", 1)[0].strip("[]").lower()
+    if host not in _LOCAL_HOSTNAMES:
+        raise HTTPException(status_code=403, detail="Thao tác này chỉ dùng được trên máy đang chạy ứng dụng.")
+    origin = request.headers.get("origin")
+    if origin and origin != "null":
+        parts = urlsplit(origin)
+        if parts.scheme not in ("http", "https") or (parts.hostname or "").lower() not in _LOCAL_HOSTNAMES:
+            raise HTTPException(status_code=403, detail="Thao tác này chỉ dùng được trên máy đang chạy ứng dụng.")
 
 
 def _status(request: Request) -> dict:

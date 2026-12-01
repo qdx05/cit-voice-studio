@@ -134,6 +134,8 @@ app.include_router(gpu_memory.router, include_in_schema=False)
 gpu_memory.engine_getter = lambda: vieneu
 from apps import remote_access
 app.include_router(remote_access.router, include_in_schema=False)
+from apps import admin_auth
+app.include_router(admin_auth.router, include_in_schema=False)
 from apps import app_update
 app.include_router(app_update.router, include_in_schema=False)
 from apps import app_updater
