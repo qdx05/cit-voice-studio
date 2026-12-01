@@ -27,8 +27,10 @@ import uuid
 from pathlib import Path
 from typing import Optional
 
-from fastapi import APIRouter, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, File, Form, HTTPException, UploadFile, Request
 from fastapi.responses import FileResponse
+
+from apps.remote_access import require_local_machine
 
 WARN_BYTES = 5 * 1024 ** 3      # lịch sử lớn hơn: nhắc dọn
 LOW_DISK_BYTES = 2 * 1024 ** 3  # ổ đĩa còn trống ít hơn: nhắc dọn
@@ -165,7 +167,8 @@ def history_info():
 
 
 @router.post("/api/history/open-folder")
-def open_history_folder():
+def open_history_folder(request: Request):
+    require_local_machine(request)
     """Mở thư mục lịch sử trong trình quản lý file (trên máy chạy server)."""
     d = history_dir()
     d.mkdir(parents=True, exist_ok=True)
@@ -375,7 +378,8 @@ def _reveal(path: Path) -> None:
 
 
 @router.post("/api/history/{entry_id}/reveal")
-def reveal_history(entry_id: str):
+def reveal_history(entry_id: str, request: Request):
+    require_local_machine(request)
     """Mở thư mục lịch sử trên máy chạy server, chọn sẵn file audio của mục này."""
     with _lock:
         entry = _get(entry_id)
