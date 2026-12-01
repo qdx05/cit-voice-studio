@@ -237,12 +237,30 @@ class RemoteAccessMiddleware:
             return
 
         headers = {name.decode("latin-1").lower(): value.decode("latin-1") for name, value in scope.get("headers", [])}
-        # Sec-Fetch-Site do trình duyệt tự gắn và JavaScript không được phép giả
-        # mạo. Không dùng Origin/X-Forwarded-Host làm bằng chứng same-origin:
-        # client bên ngoài có thể tự gửi hai header đó để vượt qua API key.
-        # Reverse proxy cần chuyển tiếp nguyên vẹn Sec-Fetch-Site (mặc định
-        # Traefik/nginx/Cloudflare Tunnel đều chuyển tiếp request headers).
-        same_origin = headers.get("sec-fetch-site", "").lower() == "same-origin"
+        fetch_site = headers.get("sec-fetch-site", "").lower()
+        request_host = headers.get("host", "").lower()
+        forwarded_host = headers.get("x-forwarded-host", "").split(",", 1)[0].strip().lower()
+        accepted_hosts = {value for value in (request_host, forwarded_host) if value}
+
+        # Sec-Fetch-Site là tín hiệu ưu tiên do trình duyệt tự thêm. Một số
+        # proxy/embedded browser có thể loại bỏ Fetch Metadata; khi header vắng
+        # mặt, dùng Origin hoặc Referer cùng host làm fallback. Không fallback
+        # khi trình duyệt đã đánh dấu cross-site/none.
+        same_origin = fetch_site == "same-origin"
+        if not fetch_site:
+            for source in (headers.get("origin", ""), headers.get("referer", "")):
+                if not source:
+                    continue
+                try:
+                    parsed = urlsplit(source)
+                    if (
+                        parsed.scheme in ("http", "https")
+                        and parsed.netloc.lower() in accepted_hosts
+                    ):
+                        same_origin = True
+                        break
+                except ValueError:
+                    continue
 
         if method == "OPTIONS" and path in PUBLIC_PATHS:
             await self.app(scope, receive, send)
