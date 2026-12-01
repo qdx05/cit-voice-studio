@@ -64,3 +64,36 @@ def test_login_rejects_foreign_origin(tmp_path, monkeypatch):
         headers={"Origin": "https://attacker.example"},
     )
     assert response.status_code == 403
+
+def test_proxy_origin_and_cookie_security_follow_forwarded_scheme(tmp_path, monkeypatch):
+    client = _client(tmp_path, monkeypatch)
+    monkeypatch.delenv("CIT_COOKIE_SECURE")
+    response = client.post(
+        "/api/auth/login",
+        json={"username": "admin", "password": "test-password"},
+        headers={
+            "Host": "cit-voice-backend:8001",
+            "X-Forwarded-Host": "studio.example.com",
+            "X-Forwarded-Proto": "https",
+            "Origin": "https://studio.example.com",
+        },
+    )
+    assert response.status_code == 200
+    assert "secure" in response.headers["set-cookie"].lower()
+
+
+def test_http_proxy_cookie_is_not_marked_secure_by_default(tmp_path, monkeypatch):
+    client = _client(tmp_path, monkeypatch)
+    monkeypatch.delenv("CIT_COOKIE_SECURE")
+    response = client.post(
+        "/api/auth/login",
+        json={"username": "admin", "password": "test-password"},
+        headers={
+            "X-Forwarded-Proto": "http",
+            "Origin": "http://studio.example.com",
+            "Host": "studio.example.com",
+        },
+    )
+    assert response.status_code == 200
+    assert "secure" not in response.headers["set-cookie"].lower()
+
