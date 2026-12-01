@@ -84,8 +84,22 @@ def _check_origin(request: Request) -> None:
     from urllib.parse import urlsplit
     parts = urlsplit(origin)
     host = request.headers.get("host", "").lower()
-    if not parts.netloc or parts.netloc.lower() != host or parts.scheme not in ("http", "https"):
+    forwarded_host = request.headers.get("x-forwarded-host", "").split(",", 1)[0].strip().lower()
+    if (
+        not parts.netloc
+        or parts.netloc.lower() not in {host, forwarded_host}
+        or parts.scheme not in ("http", "https")
+    ):
         raise HTTPException(status_code=403, detail="Origin không hợp lệ.")
+
+
+def _cookie_secure(request: Request) -> bool:
+    """Mặc định bật Secure trên HTTPS; cho phép HTTP trong môi trường thử nghiệm."""
+    configured = os.getenv("CIT_COOKIE_SECURE")
+    if configured is not None:
+        return configured.lower() not in ("0", "false", "no")
+    forwarded_proto = request.headers.get("x-forwarded-proto", "").split(",", 1)[0].strip().lower()
+    return request.url.scheme == "https" or forwarded_proto == "https"
 
 
 class LoginBody(BaseModel):
@@ -126,7 +140,7 @@ def login(body: LoginBody, request: Request, response: Response):
         _save()
     response.set_cookie(
         COOKIE_NAME, token, max_age=SESSION_TTL, httponly=True,
-        secure=os.getenv("CIT_COOKIE_SECURE", "true").lower() not in ("0", "false", "no"),
+        secure=_cookie_secure(request),
         samesite="strict", path="/",
     )
     return {"authenticated": True, "expires_at": expiry}
@@ -148,5 +162,5 @@ def logout(request: Request, response: Response):
                 _load()
             _sessions.pop(_token_hash(token), None)
             _save()
-    response.delete_cookie(COOKIE_NAME, path="/", httponly=True, secure=os.getenv("CIT_COOKIE_SECURE", "true").lower() not in ("0", "false", "no"), samesite="strict")
+    response.delete_cookie(COOKIE_NAME, path="/", httponly=True, secure=_cookie_secure(request), samesite="strict")
     return {"authenticated": False}

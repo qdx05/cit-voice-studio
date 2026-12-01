@@ -236,26 +236,32 @@ class RemoteAccessMiddleware:
             await self.app(scope, receive, send)
             return
 
+        headers = {name.decode("latin-1").lower(): value.decode("latin-1") for name, value in scope.get("headers", [])}
+        # Sec-Fetch-Site do trình duyệt tự gắn và JavaScript không được phép giả
+        # mạo. Không dùng Origin/X-Forwarded-Host làm bằng chứng same-origin:
+        # client bên ngoài có thể tự gửi hai header đó để vượt qua API key.
+        # Reverse proxy cần chuyển tiếp nguyên vẹn Sec-Fetch-Site (mặc định
+        # Traefik/nginx/Cloudflare Tunnel đều chuyển tiếp request headers).
+        same_origin = headers.get("sec-fetch-site", "").lower() == "same-origin"
+
+        if method == "OPTIONS" and path in PUBLIC_PATHS:
+            await self.app(scope, receive, send)
+            return
+
         if path in PUBLIC_PATHS:
-            if method == "OPTIONS":
-                await self.app(scope, receive, send)
-                return
             api_key_ok = hmac.compare_digest(_key_from(scope).encode(), state["api_key"].encode())
-            headers = {name.decode("latin-1").lower(): value.decode("latin-1") for name, value in scope.get("headers", [])}
-            origin = headers.get("origin", "")
-            host = headers.get("host", "").lower()
-            same_origin = (
-                (bool(origin) and urlsplit(origin).netloc.lower() == host and urlsplit(origin).scheme in ("http", "https"))
-                or headers.get("sec-fetch-site") == "same-origin"
-            )
-            if not (api_key_ok or is_authenticated(scope) or same_origin):
+            if not (api_key_ok or same_origin):
                 await _deny(scope, send, 401, "Cần API key khi gọi API từ ứng dụng bên ngoài.")
                 return
             await self.app(scope, receive, send)
             return
 
-        # Các API còn lại phục vụ tính năng thông thường của Studio (lịch sử,
-        # giọng cá nhân, giao diện...) không bắt buộc đăng nhập Admin.
+        # API nội bộ (lịch sử, giọng tùy chỉnh, cài đặt giao diện...) chỉ dành
+        # cho chính trang Studio cùng origin. API key tích hợp KHÔNG được cấp
+        # quyền gọi các endpoint này; các thao tác quản trị đã bị chặn riêng ở trên.
+        if not same_origin:
+            await _deny(scope, send, 404, "Không tìm thấy.")
+            return
         await self.app(scope, receive, send)
 
 
