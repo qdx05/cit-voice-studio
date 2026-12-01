@@ -12,7 +12,7 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setattr(hs, "history_dir", lambda: tmp_path / "history")
     app = FastAPI()
     app.include_router(hs.router)
-    with TestClient(app) as c:
+    with TestClient(app, base_url="http://127.0.0.1:8001") as c:
         yield c
 
 
