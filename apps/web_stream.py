@@ -191,6 +191,26 @@ current_model_info = {
     "sample_rate": SAMPLE_RATE,
 }
 model_lock = threading.Lock()
+# VieNeu ONNX/PyTorch sessions share mutable runtime state and can become
+# unstable when several HTTP requests infer concurrently on a small CPU VPS.
+# Serialize only the actual model call; file I/O and response streaming remain
+# concurrent.
+inference_lock = threading.Lock()
+
+
+def _run_model_inference(text: str, **kwargs):
+    started = time.monotonic()
+    with inference_lock:
+        waited = time.monotonic() - started
+        if waited >= 1.0:
+            print(f"[TTS] Chờ lượt inference: {waited:.1f}s")
+        infer_started = time.monotonic()
+        try:
+            return vieneu.infer(text, **kwargs)
+        finally:
+            elapsed = time.monotonic() - infer_started
+            print(f"[TTS] Inference hoàn tất trong {elapsed:.2f}s")
+
 
 DIST_DIR = ROOT_DIR / "app-desktop" / "cit-voice-app" / "dist"
 
@@ -1184,7 +1204,7 @@ def _tts_infer(seed: Optional[int] = None, **kwargs):
     tham số ``seed`` riêng. Kiểm tra tên giọng ngay khi dựng (trước khi đọc)."""
     _require_voice(kwargs.get("voice"))
     if seed is None:
-        return lambda seg: vieneu.infer(seg, **kwargs)
+        return lambda seg: _run_model_inference(seg, **kwargs)
     import inspect
 
     seed = int(seed) % (2 ** 32)
@@ -1198,7 +1218,7 @@ def _tts_infer(seed: Optional[int] = None, **kwargs):
                 torch.manual_seed(seed)
             except Exception:
                 pass
-        return vieneu.infer(seg, **kwargs, **extra)
+        return _run_model_inference(seg, **kwargs, **extra)
 
     return run
 
@@ -1792,7 +1812,7 @@ async def voice_preview(voice_id: str, language: Optional[str] = None):
         # trong async event loop, nếu không health/API khác cũng bị treo trong lúc
         # tạo mẫu giọng.
         wav = _synthesize(
-            text, sr, lambda seg: vieneu.infer(seg, voice=voice_id, **lang_kw), use_dict=False
+            text, sr, lambda seg: _run_model_inference(seg, voice=voice_id, **lang_kw), use_dict=False
         )
         if len(wav) == 0:
             raise ValueError("Không tạo được âm thanh mẫu")
