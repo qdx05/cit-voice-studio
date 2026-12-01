@@ -1370,7 +1370,7 @@ export const TtsStudio: React.FC = () => {
         />
 
         {isSettingsOpen && isRemoteBrowser && isAdminAuthenticated && (
-          <button className="fixed top-5 right-5 z-[100] rounded-lg border border-border bg-card px-3 py-2 text-sm font-semibold text-foreground shadow-lg" onClick={() => void logoutAdmin()} type="button">
+          <button onClick={() => void logoutAdmin()} style={{ position: "fixed", top: 20, right: 20, zIndex: 100, border: "1px solid var(--border)", borderRadius: 8, background: "var(--card)", padding: "8px 12px", fontSize: 14, fontWeight: 600, color: "var(--foreground)", boxShadow: "0 4px 12px rgba(0,0,0,0.15)" }} type="button">
             Đăng xuất Admin
           </button>
         )}
